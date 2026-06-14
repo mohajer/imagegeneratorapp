@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تبدیل تصویر</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f1117;
+      color: #e8eaed;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2rem 1rem 3rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    header p {
+      color: #9aa0a6;
+      font-size: 0.9rem;
+    }
+
+    .card {
+      background: #1a1d27;
+      border: 1px solid #2a2f3a;
+      border-radius: 12px;
+      padding: 1.1rem;
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: #9aa0a6;
+      margin-bottom: 0.3rem;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #3c4043;
+      border-radius: 8px;
+      color: #e8eaed;
+      padding: 0.55rem 0.7rem;
+      font: inherit;
+    }
+
+    .upload {
+      border: 2px dashed #3c4043;
+      border-radius: 10px;
+      padding: 1.25rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .upload:hover,
+    .upload.dragover {
+      border-color: #6c8cff;
+      background: rgba(108, 140, 255, 0.06);
+    }
+
+    .upload input { display: none; }
+
+    .upload .hint {
+      color: #9aa0a6;
+      font-size: 0.85rem;
+      margin-top: 0.25rem;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 120px;
+      gap: 0.75rem;
+      margin-top: 0.9rem;
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.1rem;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #6c8cff;
+      color: #0f1117;
+    }
+
+    .btn-secondary {
+      background: #2a2f3a;
+      color: #e8eaed;
+    }
+
+    .previews {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.9rem;
+    }
+
+    .preview h3 {
+      font-size: 0.85rem;
+      color: #9aa0a6;
+      margin-bottom: 0.5rem;
+    }
+
+    .frame {
+      aspect-ratio: 1;
+      background: #0f1117;
+      border: 1px solid #2a2f3a;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .frame img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .placeholder {
+      color: #5f6368;
+      font-size: 0.82rem;
+      text-align: center;
+      padding: 0.75rem;
+    }
+
+    .status {
+      margin-top: 0.85rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    .status.show { display: block; }
+    .status.loading { background: rgba(108, 140, 255, 0.12); color: #aecbfa; }
+    .status.error { background: rgba(242, 139, 130, 0.12); color: #f28b82; }
+    .status.success { background: rgba(129, 201, 149, 0.12); color: #81c995; }
+
+    .spinner {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      border: 2px solid rgba(174, 203, 250, 0.3);
+      border-top-color: #aecbfa;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      vertical-align: middle;
+      margin-right: 0.4rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 560px) {
+      .previews { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>تبدیل تصویر</h1>
+      <p>عکس را آپلود کنید و نسخه تجاری دریافت کنید</p>
+    </header>
+
+    <div class="card">
+      <label class="upload" id="dropZone">
+        <input type="file" id="imageInput" accept="image/*" />
+        <div>کلیک یا کشیدن فایل</div>
+        <div class="hint">PNG, JPG, WebP — حداکثر ۱۵ مگابایت</div>
+      </label>
+
+      <div class="row">
+        <div>
+          <label for="model">مدل</label>
+          <input type="text" id="model" value="openai/gpt-5.4-image-2" />
+        </div>
+        <div>
+          <label for="size">سایز</label>
+          <select id="size">
+            <option value="1K">1K</option>
+            <option value="2K" selected>2K</option>
+            <option value="4K">4K</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="convertBtn" disabled>تبدیل</button>
+        <button class="btn-secondary" id="downloadBtn" disabled>دانلود</button>
+      </div>
+
+      <div class="status" id="status"></div>
+    </div>
+
+    <div class="previews">
+      <div class="preview">
+        <h3>ورودی</h3>
+        <div class="frame" id="inputPreview">
+          <span class="placeholder">هنوز عکسی انتخاب نشده</span>
+        </div>
+      </div>
+      <div class="preview">
+        <h3>خروجی</h3>
+        <div class="frame" id="outputPreview">
+          <span class="placeholder">نتیجه اینجا نمایش داده می‌شود</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "__API_BASE__";
+
+    const imageInput = document.getElementById("imageInput");
+    const dropZone = document.getElementById("dropZone");
+    const convertBtn = document.getElementById("convertBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const statusEl = document.getElementById("status");
+    const inputPreview = document.getElementById("inputPreview");
+    const outputPreview = document.getElementById("outputPreview");
+
+    let selectedFile = null;
+    let outputUrl = null;
+
+    function setStatus(message, type) {
+      statusEl.className = `status show ${type}`;
+      if (type === "loading") {
+        statusEl.innerHTML = `<span class="spinner"></span>${message}`;
+      } else {
+        statusEl.textContent = message;
+      }
+    }
+
+    function clearStatus() {
+      statusEl.className = "status";
+      statusEl.textContent = "";
+    }
+
+    function revokeOutputUrl() {
+      if (outputUrl) {
+        URL.revokeObjectURL(outputUrl);
+        outputUrl = null;
+      }
+    }
+
+    function showInputPreview(file) {
+      inputPreview.innerHTML = `<img src="${URL.createObjectURL(file)}" alt="ورودی" />`;
+    }
+
+    function showOutput(blob) {
+      revokeOutputUrl();
+      outputUrl = URL.createObjectURL(blob);
+      outputPreview.innerHTML = `<img src="${outputUrl}" alt="خروجی" />`;
+      downloadBtn.disabled = false;
+    }
+
+    function handleFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        setStatus("لطفاً یک فایل تصویری انتخاب کنید.", "error");
+        return;
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        setStatus("حجم فایل نباید بیشتر از ۱۵ مگابایت باشد.", "error");
+        return;
+      }
+      selectedFile = file;
+      convertBtn.disabled = false;
+      clearStatus();
+      showInputPreview(file);
+    }
+
+    imageInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      handleFile(e.dataTransfer.files[0]);
+    });
+
+    convertBtn.addEventListener("click", async () => {
+      if (!selectedFile) return;
+
+      convertBtn.disabled = true;
+      downloadBtn.disabled = true;
+      revokeOutputUrl();
+      outputPreview.innerHTML = '<span class="placeholder">در حال پردازش…</span>';
+      setStatus("در حال تبدیل… ممکن است چند دقیقه طول بکشد", "loading");
+
+      const formData = new FormData();
+      formData.append("image", selectedFile);
+      formData.append("model", document.getElementById("model").value.trim());
+      formData.append("size", document.getElementById("size").value);
+
+      try {
+        const res = await fetch(`${API_BASE}/api/convert`, {
+          method: "POST",
+          body: formData,
+        });
+
+        const contentType = res.headers.get("content-type") || "";
+
+        if (!res.ok) {
+          let message = `خطا: ${res.status}`;
+          if (contentType.includes("application/json")) {
+            const data = await res.json();
+            message = data.error || message;
+          }
+          throw new Error(message);
+        }
+
+        if (contentType.includes("application/json")) {
+          const data = await res.json();
+          if (data.image?.startsWith("data:")) {
+            const blob = await fetch(data.image).then((r) => r.blob());
+            showOutput(blob);
+          } else {
+            throw new Error("پاسخ JSON معتبر نبود.");
+          }
+        } else {
+          showOutput(await res.blob());
+        }
+
+        setStatus("تبدیل با موفقیت انجام شد.", "success");
+      } catch (err) {
+        outputPreview.innerHTML = '<span class="placeholder">خطا در تبدیل</span>';
+        setStatus(err.message || "خطای ناشناخته", "error");
+      } finally {
+        convertBtn.disabled = !selectedFile;
+      }
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      if (!outputUrl) return;
+      const a = document.createElement("a");
+      a.href = outputUrl;
+      a.download = "image_commercial.png";
+      a.click();
+    });
+  </script>
+</body>
+</html>
